@@ -24,6 +24,14 @@ set -g __work_termpid $HOME/.local/state/work-session.pid
 # (verified 2026-08-27). Same reason clip-push-mac.service uses %h/.local/bin
 # and the Hyprland bind uses the interpolated home dir.
 set -g __work_mac $HOME/.local/bin/mac-worksession
+set -g __work_key $HOME/.ssh/keys/id_ed25519_mac
+
+function __work_key_loaded -d "is the Mac key (not just any key) in the agent"
+    # "Agent non-empty" is not enough: the limen keys are often loaded, which
+    # made --start skip ssh-add and then die with Permission denied (publickey).
+    set -l fp (ssh-keygen -lf $__work_key.pub 2>/dev/null | awk '{print $2}')
+    test -n "$fp"; and ssh-add -l 2>/dev/null | string match -q -- "* $fp *"
+end
 
 function __work_elapsed -d "human elapsed time since an epoch stamp"
     set -l secs (math (date +%s) - $argv[1])
@@ -119,9 +127,9 @@ function __work_start -d "Bring up a work session"
     end
 
     # ── agent: passphrase key, so this cannot be done by a background unit ───
-    if not ssh-add -l >/dev/null 2>&1
-        echo "→ ssh-add (agent is empty -- passphrase needed once per boot)"
-        ssh-add $HOME/.ssh/keys/id_ed25519_mac; or return 1
+    if not __work_key_loaded
+        echo "→ ssh-add (Mac key not in agent -- passphrase needed once per boot)"
+        ssh-add $__work_key; or return 1
     end
 
     echo "→ deskflow server (tinos)"
@@ -221,10 +229,10 @@ function __work_status -d "What is actually running"
     end
     printf '  tinos: deskflow-server %s\n' (systemctl --user is-active deskflow-server.service)
     printf '  tinos: clip-push-mac   %s\n' (systemctl --user is-active clip-push-mac.service)
-    if ssh-add -l >/dev/null 2>&1
-        echo "  tinos: ssh agent       loaded"
+    if __work_key_loaded
+        echo "  tinos: ssh agent       Mac key loaded"
     else
-        echo "  tinos: ssh agent       EMPTY (bridge will fail -- run ssh-add)"
+        echo "  tinos: ssh agent       Mac key MISSING (bridge will fail -- ssh-add $__work_key)"
     end
     $__work_mac status
     set -l live (__work_live_sessions)
