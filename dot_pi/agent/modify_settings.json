@@ -1,0 +1,18 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  Pi stack pin: the Claude Code bridge Pi uses to reach Claude on the Max plan.
+  Only the keys below are managed; Pi writes the rest itself (lastChangelogVersion),
+  so this merges into the live file instead of replacing it.
+  Upgrade order and smoke test: muninn context/ai.md, "Pi stack".
+  The seat (seat-personal) has no chezmoi: bump it by hand with `pi install`.
+*/ -}}
+{{- $bridge := "npm:@vanillagreen/pi-claude-bridge@5.0.3" -}}
+{{- $s := dict -}}
+{{- if .chezmoi.stdin | trim -}}
+{{-   $s = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $s = setValueAtPath "packages" (list $bridge) $s -}}
+{{- $s = setValueAtPath "defaultProvider" "pi-claude" $s -}}
+{{- $s = setValueAtPath "defaultModel" "claude-opus-5-5" $s -}}
+{{- $s = setValueAtPath "defaultThinkingLevel" "high" $s -}}
+{{- toPrettyJson "  " $s }}
