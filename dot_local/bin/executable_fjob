@@ -2,6 +2,8 @@
 # Run a Fanfare conductor job from its workspace: fjob 2026-11-23-daily [--dry-run]
 # fjob queue: run every job named in ado/jobs/queue.txt, in order, taking each off
 # the list once it runs cleanly; stops at the first failure, leaving it and the rest.
+# Before every real run, reqs_read.py refuses a job that edits a ticket not read against
+# today's requirements (it prints what to read); a dry run only shows it.
 set -e
 job="${1:?usage: fjob <job name or file> [--dry-run] | fjob queue}"; shift
 cd "$HOME/Code/huginn/projects/operation-fanfare/ado"
@@ -13,12 +15,17 @@ if [ "$job" = queue ]; then
   case " $* " in *" --dry-run "*)
     for next in $(grep -v '^[[:space:]]*$' "$queue"); do
       echo "== $next (dry run)"
+      python3 reqs_read.py check "jobs/$next.json" || true
       "$conductor" run "jobs/$next.json" --dry-run | grep -E 'FAILED|BLOCKED|^DRY'
     done
     exit 0 ;;
   esac
   while next=$(grep -m1 -v '^[[:space:]]*$' "$queue"); do
     echo "== $next"
+    if ! python3 reqs_read.py check "jobs/$next.json"; then
+      echo "stopped: $next waits on a requirements read; it and the jobs after it stay in $queue"
+      exit 1
+    fi
     if ! "$conductor" run "jobs/$next.json" --json "$@"; then
       echo "stopped: $next failed; it and the jobs after it stay in $queue"
       exit 1
@@ -31,4 +38,8 @@ if [ "$job" = queue ]; then
 fi
 
 case "$job" in */*|*.json) ;; *) job="jobs/$job.json" ;; esac
+case " $* " in
+  *" --dry-run "*) python3 reqs_read.py check "$job" || true ;;
+  *) python3 reqs_read.py check "$job" ;;
+esac
 exec "$conductor" run "$job" --json "$@"
