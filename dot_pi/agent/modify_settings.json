@@ -8,12 +8,13 @@
 */ -}}
 {{- $bridge := "npm:@vanillagreen/pi-claude-bridge@5.0.3" -}}
 {{- /* The agent lab: code lives in satchel (lab/README.md), only its install is here. */ -}}
-{{- $lab := joinPath .chezmoi.homeDir "Code/satchel/lab/pi/johnlindquist/herdr-pi-lab" -}}
+{{- $labDir := joinPath .chezmoi.homeDir "Code/satchel/lab/pi/johnlindquist" -}}
+{{- $lab := list (joinPath $labDir "herdr-pi-lab") (joinPath $labDir "herdr-pi-split") (joinPath $labDir "herdr-pi-role") -}}
 {{- $s := dict -}}
 {{- if .chezmoi.stdin | trim -}}
 {{-   $s = fromJson .chezmoi.stdin -}}
 {{- end -}}
-{{- $s = setValueAtPath "packages" (list $bridge $lab) $s -}}
+{{- $s = setValueAtPath "packages" (concat (list $bridge) $lab) $s -}}
 {{- $s = setValueAtPath "defaultProvider" "pi-claude" $s -}}
 {{- $s = setValueAtPath "defaultModel" "claude-opus-5-5" $s -}}
 {{- $s = setValueAtPath "defaultThinkingLevel" "high" $s -}}
