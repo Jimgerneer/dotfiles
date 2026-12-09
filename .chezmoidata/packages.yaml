@@ -218,6 +218,8 @@ packages:
       - davinci-resolve-studio
       - deskflow-git
       - google-chrome
+      - herdr-app-bin
+      - herdr-core-bin
       - mbedtls2
       - nerd-fonts-complete
       - nitrogen
@@ -263,5 +265,6 @@ packages:
       - claude-code
       - gcloud-cli
       - ghostty
+      - herdr-app
       - kitty
       - slack
