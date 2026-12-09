@@ -1,7 +1,34 @@
 #!/bin/sh
 # Run a Fanfare conductor job from its workspace: fjob 2026-11-23-daily [--dry-run]
+# fjob queue: run every job named in ado/jobs/queue.txt, in order, taking each off
+# the list once it runs cleanly; stops at the first failure, leaving it and the rest.
 set -e
-job="${1:?usage: fjob <job name or file> [--dry-run]}"; shift
+job="${1:?usage: fjob <job name or file> [--dry-run] | fjob queue}"; shift
 cd "$HOME/Code/huginn/projects/operation-fanfare/ado"
+conductor="$HOME/Code/conductor/target/release/conductor"
+
+if [ "$job" = queue ]; then
+  queue=jobs/queue.txt
+  [ -s "$queue" ] || { echo "queue is empty"; exit 0; }
+  case " $* " in *" --dry-run "*)
+    for next in $(grep -v '^[[:space:]]*$' "$queue"); do
+      echo "== $next (dry run)"
+      "$conductor" run "jobs/$next.json" --dry-run | grep -E 'FAILED|BLOCKED|^DRY'
+    done
+    exit 0 ;;
+  esac
+  while next=$(grep -m1 -v '^[[:space:]]*$' "$queue"); do
+    echo "== $next"
+    if ! "$conductor" run "jobs/$next.json" --json "$@"; then
+      echo "stopped: $next failed; it and the jobs after it stay in $queue"
+      exit 1
+    fi
+    grep -v -x -F "$next" "$queue" > "$queue.tmp" || true
+    mv "$queue.tmp" "$queue"
+  done
+  echo "queue done"
+  exit 0
+fi
+
 case "$job" in */*|*.json) ;; *) job="jobs/$job.json" ;; esac
-exec "$HOME/Code/conductor/target/release/conductor" run "$job" --json "$@"
+exec "$conductor" run "$job" --json "$@"
