@@ -43,6 +43,10 @@ if [ "$job" = runbook ]; then
   sid="${1:?usage: fjob runbook <session>}"; shift
   python3 reqs_read.py check "jobs/$sid.json"
   "$conductor" run "jobs/$sid.json" --json "$@"
+  # ops the ledger would skip although the board has moved on (runbook.py check found them)
+  if [ -f "jobs/$sid-force.json" ]; then
+    "$conductor" run "jobs/$sid-force.json" --json --force "$@"
+  fi
   case " $* " in *" --dry-run "*) exit 0 ;; esac
   exec python3 runbook.py after "$sid"
 fi
