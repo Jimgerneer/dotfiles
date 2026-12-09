@@ -1,5 +1,7 @@
 #!/bin/sh
 # Run a Fanfare conductor job from its workspace: fjob 2026-11-23-daily [--dry-run]
+# fjob runbook <session>: run the session runbook's job, post its GitHub comments, run the
+# ticket-checker on what it touched, and print the report (runbook.py after).
 # fjob queue: run every job named in ado/jobs/queue.txt, in order, taking each off
 # the list once it runs cleanly; stops at the first failure, leaving it and the rest.
 # Before every real run, reqs_read.py refuses a job that edits a ticket not read against
@@ -35,6 +37,14 @@ if [ "$job" = queue ]; then
   done
   echo "queue done"
   exit 0
+fi
+
+if [ "$job" = runbook ]; then
+  sid="${1:?usage: fjob runbook <session>}"; shift
+  python3 reqs_read.py check "jobs/$sid.json"
+  "$conductor" run "jobs/$sid.json" --json "$@"
+  case " $* " in *" --dry-run "*) exit 0 ;; esac
+  exec python3 runbook.py after "$sid"
 fi
 
 case "$job" in */*|*.json) ;; *) job="jobs/$job.json" ;; esac
