@@ -133,3 +133,8 @@ Library
 {{ if not (contains "work" .satchelProfiles) }}
 .local/bin/fjob
 {{ end }}
+
+# Work machine only: Pi with the runbook calls tool (satchel's runbook/calls branch).
+{{ if not (contains "work" .satchelProfiles) }}
+.config/fish/functions/calls.fish
+{{ end }}
