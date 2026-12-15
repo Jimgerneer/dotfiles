@@ -45,8 +45,22 @@ end
 function __work_live_sessions -d "live (non-EXITED) zellij sessions on the work Mac"
     # -n/--no-formatting keeps the (EXITED ...) marker, which is what we filter on.
     # --short would drop it and we could not tell live from resurrectable.
-    ssh -o BatchMode=yes mac 'zellij list-sessions -n' 2>/dev/null \
+    ssh -o BatchMode=yes -o ConnectTimeout=5 -S none -o ControlMaster=no -o ClearAllForwardings=yes mac 'zellij list-sessions -n' 2>/dev/null \
         | grep -v EXITED | awk '{print $1}'
+end
+
+function __work_mosh -d "Run a command on the Mac over mosh"
+    # mosh, not ssh: the Mac's Wi-Fi stack wedges one busy TCP connection at a
+    # time (seen 2026-12-15: 195 KB stuck in its send queue while every other
+    # connection flowed). ssh then dropped, and a fresh attach landed in the
+    # default session instead of the one switched to. mosh rides the stall out
+    # over UDP and never detaches.
+    # -S none: never ride the shared ControlMaster, which has wedged too.
+    # MOSH_SERVER_NETWORK_TMOUT: a server whose client was killed (work --end)
+    # would otherwise keep its zellij client attached on the Mac forever.
+    mosh --ssh="ssh -S none -o ControlMaster=no -o ClearAllForwardings=yes" \
+        --server="env MOSH_SERVER_NETWORK_TMOUT=43200 /opt/homebrew/bin/mosh-server" \
+        mac -- $argv
 end
 
 function __work_attach -d "Attach to a live zellij session on the work Mac"
@@ -87,7 +101,7 @@ function __work_attach -d "Attach to a live zellij session on the work Mac"
             echo "(creating it over ssh costs keychain access -- see the note in this function)" >&2
             return 1
         end
-        ssh -t mac "zellij attach '$target'"
+        __work_mosh zellij attach $target
         return $status
     end
 
@@ -101,7 +115,7 @@ function __work_attach -d "Attach to a live zellij session on the work Mac"
 
     set -l chosen (printf '%s\n' $live | fzf --prompt="work session> " --height=40% --reverse)
     or return 1
-    test -n "$chosen"; and ssh -t mac "zellij attach '$chosen'"
+    test -n "$chosen"; and __work_mosh zellij attach $chosen
 end
 
 
