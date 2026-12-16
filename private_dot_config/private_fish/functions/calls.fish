@@ -7,5 +7,7 @@ function calls --description "Pi with the runbook calls tool, in the Fanfare wor
         echo "calls: $ext is missing; check out satchel's runbook/calls branch at ~/Code/runbook-calls" >&2
         return 1
     end
+    # The Claude bridge gives up on a turn after 90 s with no output; Opus thinking through a card can take longer.
+    set -q CLAUDE_BRIDGE_STREAM_IDLE_TIMEOUT; or set -lx CLAUDE_BRIDGE_STREAM_IDLE_TIMEOUT 5m
     cd ~/Code/huginn/projects/operation-fanfare; and pi -e $ext $argv
 end
