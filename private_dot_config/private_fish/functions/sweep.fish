@@ -1,5 +1,6 @@
 # Work machine only: the Fanfare sweep in Pi (intake, calls, build, check, apply, after-run, wrap), in the
-# Fanfare workspace. The tool is satchel's runbook/calls branch, checked out at ~/Code/runbook-calls (a git worktree of ~/Code/satchel).
+# Fanfare workspace. The tool is satchel's runbook/calls branch, checked out at ~/Code/runbook-calls
+# (a git worktree of ~/Code/satchel).
 # Run it in a Herdr terminal on this machine and press ctrl+shift+r there for the card, queue and screenshot panes.
 function sweep --description "The Fanfare sweep in Pi: type /sweep once it opens"
     set -l ext ~/Code/runbook-calls/work/pi/runbook-calls/extension/index.ts
