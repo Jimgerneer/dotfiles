@@ -79,4 +79,13 @@ if [ -n "${missing_cask// /}" ]; then
 else
     echo "packages: casks up to date"
 fi
+
+# Node: the major these dotfiles name, pinned. A wrong major stops the apply (the sweep needs it), it isn't worked around.
+want_node={{ .packages.darwin.node_major }}
+have_node=$("$("$BREW" --prefix)/bin/node" --version 2>/dev/null | sed 's/^v//; s/\..*//' || true)
+if [ "$have_node" != "$want_node" ]; then
+    echo "packages: node is v${have_node:-missing}; these dotfiles want v$want_node. Install or upgrade brew's node to v$want_node, then chezmoi apply." >&2
+    exit 1
+fi
+"$BREW" list --pinned | grep -qx node || { echo "packages: pinning node at v$want_node"; "$BREW" pin node; }
 {{ end -}}
