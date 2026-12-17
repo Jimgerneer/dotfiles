@@ -234,6 +234,10 @@ packages:
       - zoom
       - zsa-wally
   darwin:
+    # The Node major the work Mac runs. The Fanfare sweep (Pi and its extension) runs TypeScript with Node's type
+    # stripping, and was proven on this major. the packages script checks it when this file changes, stops until node is on it, and
+    # pins it so a brew upgrade can't move it; change it here to move the Mac on.
+    node_major: 26
     tap:
       - leoafarias/fvm
       - peonping/tap

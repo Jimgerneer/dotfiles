@@ -134,7 +134,8 @@ Library
 .local/bin/fjob
 {{ end }}
 
-# Work machine only: Pi with the runbook calls tool (satchel's runbook/calls branch).
+# Work machine only: Pi with the runbook calls tool and the Fanfare sweep (satchel's runbook/calls branch).
 {{ if not (contains "work" .satchelProfiles) }}
 .config/fish/functions/calls.fish
+.config/fish/functions/sweep.fish
 {{ end }}
